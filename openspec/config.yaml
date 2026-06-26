@@ -1,0 +1,93 @@
+# ============================================================
+# OmniSight - 鞋服全渠道行业专属综合智能体
+# OpenSpec SDD 项目配置
+# ============================================================
+
+project:
+  name: OmniSight
+  description: >
+    鞋服全渠道行业专属综合智能体系统，覆盖OMS/ERP/WMS、款色码SKU、
+    订货/分销、库存对账、价保返利、渠道报表等完整业务链路。
+    采用 Python AI微服务 + Java中台 双系统架构。
+
+  # 技术栈声明
+  tech_stack:
+    ai_service:
+      language: Python 3.10+
+      framework: FastAPI
+      base_model: Qwen2.5-7B-Instruct (开源)
+      fine_tuning: QLoRA (4-bit量化 + LoRA)
+      embedding: BAAI/bge-large-zh-v1.5
+      vector_store: Milvus / Chroma
+      agent_framework: LangChain / LangGraph
+    java_platform:
+      language: Java 17
+      framework: Spring Cloud (Spring Boot 3.x)
+      communication: HTTP/Feign (同步) + RabbitMQ (异步)
+
+  # 开发阶段（严格递进）
+  phases:
+    - id: phase1
+      name: QLoRA微调训练
+      domain: fine-tuning
+      description: 行业微调数据集构建 → QLoRA微调训练 → LoRA权重导出与验证
+    - id: phase2
+      name: RAG知识库搭建
+      domain: rag
+      description: 文档加载 → 分块 → 向量化 → 检索链
+    - id: phase3
+      name: Prompt模板开发
+      domain: prompt
+      description: 库存对账/订货分析/价保核算/单据校验/数据问答 标准化Prompt
+    - id: phase4
+      name: 业务Agent开发
+      domain: agent
+      description: 工具定义 → 规划推理 → 执行反馈
+    - id: phase5
+      name: 微服务封装与中台对接
+      domain: api-service, java-bridge
+      description: FastAPI封装 → Java中台联调 → Docker部署上线
+
+  # 数据流向：微调底座 → RAG知识注入 → Prompt交互模板 → Agent执行入口
+  data_flow:
+    - from: fine-tuning
+      to: rag
+      description: 微调产出的底座模型作为RAG的生成器
+    - from: rag
+      to: prompt
+      description: RAG检索结果注入Prompt上下文
+    - from: prompt
+      to: agent
+      description: Prompt模板作为Agent的交互规范
+    - from: agent
+      to: api-service
+      description: Agent作为任务执行入口，通过API暴露
+
+  # 双系统融合铁律
+  constraints:
+    - Java中台不改动核心业务逻辑
+    - Python AI服务独立部署，不直连中台数据库
+    - 同步场景用HTTP/Feign，异步场景用RabbitMQ
+    - 显存预估 ≤ 24GB，支持纯CPU推理备选
+    - 优先开源模型，不强制依赖付费API
+
+# 规格域定义
+domains:
+  fine-tuning:
+    path: specs/fine-tuning/spec.md
+    description: 模型微调域 - 数据集构建、QLoRA训练、权重导出
+  rag:
+    path: specs/rag/spec.md
+    description: RAG知识库域 - 文档处理、向量化、检索链
+  prompt:
+    path: specs/prompt/spec.md
+    description: Prompt模板域 - 标准化业务Prompt封装
+  agent:
+    path: specs/agent/spec.md
+    description: Agent域 - 多工具业务Agent规划与执行
+  api-service:
+    path: specs/api-service/spec.md
+    description: AI微服务域 - FastAPI封装、接口定义、部署
+  java-bridge:
+    path: specs/java-bridge/spec.md
+    description: Java中台对接域 - Feign调用、MQ通信、数据同步
